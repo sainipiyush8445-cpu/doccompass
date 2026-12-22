@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# --- DocCompass additions (paste at the end of your .gitignore) ---
+.env
+.venv/
+data/pdfs/*
+!data/pdfs/.gitkeep
+data/trees/*
+!data/trees/.gitkeep
+
