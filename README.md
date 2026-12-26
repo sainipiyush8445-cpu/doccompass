@@ -164,6 +164,17 @@ python scripts/check_mcp.py
 
 ### Connect it to Claude Desktop
 
+Easiest: run the installer (with the virtual environment active). It finds Claude Desktop's
+config file, backs it up, and adds DocCompass without touching other settings:
+
+```bash
+python scripts/install_claude_desktop.py
+```
+
+Then quit Claude Desktop completely (system tray icon → Quit) and reopen it.
+
+Or by hand:
+
 1. In Claude Desktop: **Settings → Desktop app → Manage** (next to Extensions) → **Local MCP servers → Edit config**.
 2. Open `claude_desktop_config.json` in a text editor and add, inside the outer braces:
 
