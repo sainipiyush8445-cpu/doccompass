@@ -16,7 +16,7 @@ Answer:  ...
 Sources: Section 3.2 "Currency Risk", pages 92–94
 ```
 
-> 🚧 **Status:** Phase 1 — tree indexer done. See the roadmap below.
+> 🚧 **Status:** Phase 2 — question answering done. See the roadmap below.
 
 ---
 
@@ -41,7 +41,7 @@ PDF ──► Tree Indexer ──► tree.json ──► MCP Server ──► LL
 
 - [x] **Phase 0 — Setup:** repo, environment, LLM connection test, PDF inspection
 - [x] **Phase 1 — Tree indexer:** PDF → hierarchical tree JSON with node summaries
-- [ ] **Phase 2 — Retrieval engine:** LLM navigates the tree, answers with path + citations
+- [x] **Phase 2 — Retrieval engine:** LLM navigates the tree, answers with path + citations
 - [ ] **Phase 3 — MCP server:** expose navigation tools to any MCP client
 - [ ] **Phase 4 — Benchmark:** compare against a vector-RAG baseline (accuracy, citations, cost, latency)
 - [ ] **Phase 5 — Demo & polish:** tree-path web UI, demo GIF, PyPI release
@@ -82,6 +82,40 @@ python scripts/show_tree.py data/trees/infosys-2026.json --node 3.1 --summaries
 Useful options: `--no-summaries` (structure only, no LLM), `--strategy toc|contents|headings`,
 `--contents-page N`.
 
+## How question answering works (Phase 2)
+
+```bash
+python scripts/ask.py wipro-2026 "What dividend did Wipro pay this year?" --verbose
+```
+
+```
+  📂 open 7.1  → Board’s Report
+  📖 read 7.1.2  → Key highlights of the financial performance ... (PDF p.96)
+  ✅ answer
+
+Path:    Wipro 2026 → Statutory Reports and Financial Statements → Board’s Report → Key highlights ...
+Answer:  ...
+Sources:
+  - PDF p.96, printed p.122: [7.1.2] Key highlights of the financial performance ...
+Confidence: high  |  LLM calls: 3
+```
+
+The LLM never sees the whole document. It starts from the root outline (titles +
+summaries) and, one JSON action per step, chooses to:
+
+| Action | What it does |
+|---|---|
+| `open <id>` | show a section's parts and their summaries (go deeper) |
+| `read <id>` | read a section's text, labelled with PDF and printed page numbers |
+| `search <words>` | exact keyword search over every page (names, numbers, terms) |
+| `answer` | answer with sources and a confidence level |
+
+Safeguards: a step limit (forces an answer), helpful errors for invalid ids,
+older page text shortened to keep prompts small, and **citation checking** — an
+answer citing a page the model never read or saw in a search result is marked
+unverified and downgraded to low confidence. Text of heading-based sections is cut
+precisely at the next heading, even mid-page. Add `--json` for machine-readable output.
+
 ## Project structure
 
 ```
@@ -96,11 +130,15 @@ doccompass/
 │       ├── strategies.py    # TOC / printed Contents / headings
 │       ├── builder.py       # build_tree(): puts it all together
 │       └── summarize.py     # batched, bottom-up LLM summaries
+│   └── retrieval/
+│       ├── document.py      # tools: outline, read, search (+ page labels)
+│       └── navigator.py     # the agent loop and citation checks
 ├── scripts/
 │   ├── test_llm.py          # check your LLM connection
 │   ├── inspect_pdf.py       # what structure does a PDF have?
 │   ├── build_index.py       # PDF → data/trees/<name>.json
-│   └── show_tree.py         # print a tree index
+│   ├── show_tree.py         # print a tree index
+│   └── ask.py               # ask a question, get a cited answer
 ├── tests/                   # pytest tests (synthetic PDFs, fake LLM)
 ├── data/
 │   ├── pdfs/                # your PDFs (not committed)
