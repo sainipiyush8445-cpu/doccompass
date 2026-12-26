@@ -231,3 +231,5 @@ data/pdfs/*
 data/trees/*
 !data/trees/.gitkeep
 
+# DocCompass: cached LLM answers
+data/cache/
