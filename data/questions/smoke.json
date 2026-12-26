@@ -1,0 +1,95 @@
+[
+  {
+    "doc": "infosys-2026",
+    "question": "How many employees does Infosys have?",
+    "expect": [
+      "3,28,594"
+    ],
+    "expect_pages": [
+      10,
+      25,
+      27,
+      40,
+      84,
+      133,
+      143,
+      157
+    ]
+  },
+  {
+    "doc": "infosys-2026",
+    "question": "Who is the Chairman of Infosys?",
+    "expect": [
+      "Nilekani"
+    ],
+    "expect_pages": [
+      11,
+      17,
+      42,
+      44,
+      54,
+      92
+    ]
+  },
+  {
+    "doc": "infosys-2026",
+    "question": "How many active clients did Infosys have in fiscal 2026?",
+    "expect": [
+      "1,965"
+    ],
+    "expect_pages": [
+      10,
+      25,
+      88
+    ]
+  },
+  {
+    "doc": "wipro-2026",
+    "question": "What dividend did Wipro pay per share for the financial year 2025-26?",
+    "expect": [
+      "11"
+    ],
+    "expect_pages": [
+      17,
+      100,
+      154,
+      337
+    ]
+  },
+  {
+    "doc": "wipro-2026",
+    "question": "What was Wipro's paid-up equity share capital as on March 31, 2026?",
+    "expect": [
+      "20,977"
+    ],
+    "expect_pages": [
+      25,
+      96,
+      97,
+      176,
+      180
+    ]
+  },
+  {
+    "doc": "wipro-2026",
+    "question": "How many subsidiaries did Wipro have as of March 31, 2026?",
+    "expect": [
+      "148"
+    ],
+    "expect_pages": [
+      97,
+      171
+    ]
+  },
+  {
+    "doc": "wipro-2026",
+    "question": "What are Wipro's key climate risks?",
+    "expect": [],
+    "expect_pages": [
+      91,
+      92,
+      93,
+      94
+    ]
+  }
+]

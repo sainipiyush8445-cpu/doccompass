@@ -114,3 +114,50 @@ def test_step_limit_forces_an_answer(doc):
     assert result.llm_calls == 3
     assert "could not find" in result.answer.lower()
     assert "last step" in llm.prompts[-1]
+
+
+# ---- regressions from the first real Gemini run ------------------------------
+
+def test_node_ids_with_brackets_are_accepted(doc):
+    llm = scripted(
+        {"action": "open", "node": "[2]"},
+        {"action": "answer", "answer": "ok", "sources": [], "confidence": "low"},
+    )
+    result = ask(doc, "Q?", llm)
+    assert result.steps[0].observation == "Financial review"  # not "invalid node"
+
+
+def test_answer_without_action_field_is_still_an_answer(doc):
+    llm = scripted(
+        {"action": "read", "node": "1"},
+        {"thought": "done", "answer": "Found it.", "sources": [{"node": "1", "pdf_page": 1}]},
+    )
+    result = ask(doc, "Q?", llm, max_steps=2)
+    assert result.answer == "Found it."
+    assert result.sources[0].verified
+
+
+def test_repeated_identical_read_is_not_rerun(doc):
+    llm = scripted(
+        {"action": "read", "node": "1"},
+        {"action": "read", "node": "1"},
+        {"action": "answer", "answer": "x", "sources": [], "confidence": "low"},
+    )
+    result = ask(doc, "Q?", llm)
+    assert result.steps[1].observation == "repeated"
+    assert "You already did exactly this" in llm.prompts[2]
+
+
+def test_truncated_read_can_continue_from_page(doc):
+    text, pages = doc.read("2", max_chars=300)
+    assert '"from_page"' in text and "truncated" in text
+    more, more_pages = doc.read("2", from_page=5)
+    assert more_pages[0] == 5
+    with pytest.raises(KeyError):
+        doc.read("2", from_page=9)  # outside the section
+
+
+def test_search_prefers_rare_words_over_common_ones(doc):
+    # every page has the common body text; only page 6 has "dividend"
+    hits = doc.search("dividend ordinary body text")
+    assert hits[0].pdf_page == 6

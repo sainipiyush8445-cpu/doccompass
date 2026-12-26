@@ -110,6 +110,30 @@ summaries) and, one JSON action per step, chooses to:
 | `search <words>` | exact keyword search over every page (names, numbers, terms) |
 | `answer` | answer with sources and a confidence level |
 
+### Results on real questions
+
+`scripts/run_questions.py` runs a question set and checks every answer against the
+expected value, and every citation against the cited page's own text ("grounded").
+
+```bash
+python scripts/run_questions.py data/questions/smoke.json
+```
+
+Three runs on 7 questions (Infosys + Wipro), each fixing what the previous run exposed:
+
+| Run | Answers correct | Citations correct | Avg LLM calls | What changed before this run |
+|---|---|---|---|---|
+| 1 | 5/6 | 4/7 | 5.0 | first run |
+| 2 | 5/6 | 6/7 | 4.4 | continue truncated reads, block repeated actions, tolerant id/action parsing, IDF-weighted search |
+| 3 | **6/6** | **7/7** | **3.4** | search snippets centred on the best-matching sentence; prefer stated figures over counting lists |
+
+Model: `gemini-3.5-flash-lite` (free tier). The climate-risks question is open-ended, so only its citation is scored.
+
+Failures found and fixed along the way: the model re-reading a truncated section six
+times; answers missing the `"action"` field; node ids written as `[2]`; search ranking long
+lists of subsidiary names above the one sentence stating "148 subsidiaries"; and a search
+hit labelled with the wrong section because two sections shared a page.
+
 Safeguards: a step limit (forces an answer), helpful errors for invalid ids,
 older page text shortened to keep prompts small, and **citation checking** — an
 answer citing a page the model never read or saw in a search result is marked

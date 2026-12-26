@@ -8,6 +8,7 @@ Tools (also exposed over MCP in Phase 3):
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -98,15 +99,28 @@ class Document:
             path.append(self.node(".".join(parts[:i])))
         return path
 
-    def node_at_page(self, pdf_page: int) -> Node:
-        """Deepest node whose page range contains pdf_page (latest-starting on ties)."""
-        best, best_key = self.root, (0, 0)
-        for node in self._order[1:]:
-            if node.start_page <= pdf_page <= node.end_page:
-                key = (node.id.count(".") + 1, node.start_page)
-                if key >= best_key:
-                    best, best_key = node, key
-        return best
+    def node_at_page(self, pdf_page: int, position: int | None = None) -> Node:
+        """Deepest node containing pdf_page.
+
+        Several heading-based sections can share a page. With `position` (a
+        character offset in the page text) the section whose heading comes
+        last before that position wins; otherwise the latest-starting one.
+        """
+        candidates = [n for n in self._order[1:] if n.start_page <= pdf_page <= n.end_page]
+        if not candidates:
+            return self.root
+        depth = max(n.id.count(".") for n in candidates)
+        deepest = [n for n in candidates if n.id.count(".") == depth]
+        if position is not None and len(deepest) > 1:
+            text = self.page_text(pdf_page)
+            best, best_at = None, -1
+            for n in deepest:
+                at = -1 if n.start_page < pdf_page else _find_loose(text, n.title[:30])
+                if at <= position and at > best_at or (best is None and at <= position):
+                    best, best_at = n, at
+            if best is not None:
+                return best
+        return max(deepest, key=lambda n: n.start_page)
 
     # ---- tools ---------------------------------------------------------------
     def outline(self, node_id: str = "0") -> str:
@@ -124,19 +138,25 @@ class Document:
                 lines.append(f"      {child.summary}")
         return "\n".join(lines)
 
-    def read(self, node_id: str, max_chars: int = READ_CHARS) -> tuple[str, list[int]]:
+    def read(self, node_id: str, max_chars: int = READ_CHARS, from_page: int | None = None) -> tuple[str, list[int]]:
         """The node's own text with page labels, and the PDF pages it covers.
 
         A heading-based node starts at its heading and stops where the next
-        heading begins, even when both are on the same page.
+        heading begins, even when both are on the same page. Long sections are
+        truncated; `from_page` continues reading from a later page.
         """
         node = self.node(node_id)
         nxt = self._next_node(node)
+        first = node.start_page
+        if from_page is not None:
+            if not node.start_page <= from_page <= node.end_page:
+                raise KeyError(f"page {from_page} is outside [{node.id}] (PDF p.{node.start_page}-{node.end_page})")
+            first = from_page
         parts, pages, total, truncated = [], [], 0, False
-        for p in range(node.start_page, node.end_page + 1):
+        for p in range(first, node.end_page + 1):
             text = self.page_text(p)
             begin, stop = 0, len(text)
-            if p == node.start_page and node.source == "heading":
+            if p == node.start_page and p == first and node.source == "heading":
                 i = _find_loose(text, node.title[:30])
                 if i >= 0:
                     begin = i
@@ -157,29 +177,55 @@ class Document:
                 break
         out = "\n".join(parts) or "(this section has no extractable text)"
         if truncated:
-            hint = "open it to see its parts" if node.children else "search for specific words"
-            out += f"\n... (truncated: this section runs to PDF p.{node.end_page}; {hint})"
+            last = pages[-1] if pages else first
+            # The last page was cut mid-way: resume from it (or the next page if
+            # this read already started there, so reading always moves forward).
+            nxt_page = last if last > first else min(last + 1, node.end_page)
+            how = f'open it to see its parts, or continue with {{"action": "read", "node": "{node.id}", "from_page": {nxt_page}}}' \
+                if node.children else f'continue with {{"action": "read", "node": "{node.id}", "from_page": {nxt_page}}}'
+            out += f"\n... (truncated at PDF p.{last}; this section runs to PDF p.{node.end_page}. To read on, {how})"
         return out, pages
 
     def search(self, query: str, max_hits: int = 8) -> list[SearchHit]:
-        """Pages containing the query words, best matches first.
+        """Pages matching the query words, best first (a small BM25-like score).
 
-        Exact phrase matches score highest, then pages containing every word.
+        - rare words count more than common ones (IDF), so "subsidiaries"
+          outweighs "March" or "2026"
+        - repeating a word helps only a little (log), so long lists of names
+          don't swamp a page that states the fact once
+        - an exact phrase, or all words close together, earns a bonus
+        - with 3+ words, a page may miss one of them
         """
-        words = [w for w in re.findall(r"\w+", query.lower()) if len(w) > 2] or query.lower().split()
+        words = list(dict.fromkeys(w for w in re.findall(r"\w+", query.lower()) if len(w) > 2))
+        if not words:
+            words = query.lower().split()
+        if not words:
+            return []
         phrase = " ".join(query.lower().split())
+        n_pages = self.pdf.page_count
+        texts = {p: " ".join(self.page_text(p).lower().split()) for p in range(1, n_pages + 1)}
+        df = {w: sum(1 for t in texts.values() if w in t) for w in words}
+        idf = {w: math.log((n_pages + 1) / (df[w] + 0.5)) for w in words}
+        need = len(words) if len(words) < 3 else len(words) - 1
+
         hits: list[SearchHit] = []
-        for p in range(1, self.pdf.page_count + 1):
-            text = self.page_text(p)
-            low = " ".join(text.lower().split())
-            counts = [low.count(w) for w in words]
-            if not words or min(counts) == 0:
+        for p, low in texts.items():
+            counts = {w: low.count(w) for w in words}
+            present = [w for w in words if counts[w]]
+            if len(present) < need:
                 continue
-            score = sum(counts) + (50 * low.count(phrase) if len(words) > 1 else 0)
-            idx = low.find(phrase) if phrase in low else low.find(words[0])
-            snippet = low[max(0, idx - 120): idx + 200].strip()
-            node = self.node_at_page(p)
-            hits.append(SearchHit(p, self.printed(p), node.id, node.title, snippet, score))
+            score = sum(idf[w] * (1 + math.log(counts[w])) for w in present)
+            if len(words) > 1 and phrase in low:
+                score += 2 * sum(idf.values())
+            elif len(present) == len(words) and len(words) > 1 and _close_together(low, words):
+                score += sum(idf.values())
+            idx = low.find(phrase) if len(words) > 1 and phrase in low else _best_window(low, present, idf)
+            snippet = low[max(0, idx - 120): idx + 220].strip()
+            # Label the hit with the section where the snippet is, not the page's first section.
+            probe = low[idx: idx + 40]
+            raw_pos = _find_loose(self.page_text(p), probe)
+            node = self.node_at_page(p, raw_pos if raw_pos >= 0 else None)
+            hits.append(SearchHit(p, self.printed(p), node.id, node.title, snippet, round(score, 2)))
         hits.sort(key=lambda h: -h.score)
         return hits[:max_hits]
 
@@ -201,6 +247,34 @@ class Document:
             if not other.id.startswith(node.id + "."):
                 return other
         return None
+
+
+def _best_window(text: str, words: list[str], idf: dict[str, float], window: int = 200) -> int:
+    """Position in text where the most (IDF-weighted) query words occur together.
+
+    Candidates are the occurrences of the rarest word; the snippet is centred
+    there, so a page that mentions the word in passing early on still shows
+    the sentence that actually matches the query.
+    """
+    rarest = max(words, key=lambda w: idf[w])
+    best_pos, best_score = text.find(rarest), -1.0
+    for m in re.finditer(re.escape(rarest), text):
+        lo, hi = max(0, m.start() - window), m.end() + window
+        chunk = text[lo:hi]
+        score = sum(idf[w] for w in words if w in chunk)
+        if score > best_score:
+            best_pos, best_score = m.start(), score
+    return best_pos
+
+
+def _close_together(text: str, words: list[str], window: int = 300) -> bool:
+    """True if every word occurs within `window` characters of the rarest one."""
+    rarest = min(words, key=text.count)
+    for m in re.finditer(re.escape(rarest), text):
+        lo, hi = max(0, m.start() - window), m.end() + window
+        if all(w in text[lo:hi] for w in words):
+            return True
+    return False
 
 
 def _compact(text: str) -> str:

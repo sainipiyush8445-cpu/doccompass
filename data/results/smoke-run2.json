@@ -1,0 +1,521 @@
+{
+  "summary": {
+    "questions": 7,
+    "errors": 0,
+    "answers_correct": "5/6",
+    "pages_correct": "6/7",
+    "avg_llm_calls": 4.4,
+    "avg_seconds": 15.7,
+    "model": "gemini/gemini-3.5-flash-lite",
+    "run_at": "2026-12-26T14:19:55+00:00"
+  },
+  "results": [
+    {
+      "doc": "infosys-2026",
+      "question": "How many employees does Infosys have?",
+      "expect": [
+        "3,28,594"
+      ],
+      "expect_pages": [
+        10,
+        25,
+        27,
+        40,
+        84,
+        133,
+        143,
+        157
+      ],
+      "answer": {
+        "question": "How many employees does Infosys have?",
+        "answer": "Infosys has 3,28,594 employees in fiscal 2026.",
+        "confidence": "high",
+        "path": [
+          "Integrated Annual Report 2025-26",
+          "Integrated Reports section",
+          "About Infosys"
+        ],
+        "sources": [
+          {
+            "node_id": "2.2",
+            "title": "About Infosys",
+            "pdf_page": 10,
+            "printed_page": 18,
+            "verified": true
+          }
+        ],
+        "steps": [
+          {
+            "action": "open",
+            "target": "2",
+            "thought": "I need to find the number of employees Infosys has. Section 2 covers 'capitals performance including financial metrics, revenues, employee headcount', so I will open section 2."
+          },
+          {
+            "action": "read",
+            "target": "2.2",
+            "thought": "Read About Infosys section to check the employee headcount."
+          },
+          {
+            "action": "answer",
+            "target": "",
+            "thought": "The corporate overview states that Infosys has 3,28,594 employees."
+          }
+        ],
+        "llm_calls": 3,
+        "pages_read": [
+          10
+        ]
+      },
+      "answer_ok": true,
+      "page_ok": true,
+      "seconds": 7.2
+    },
+    {
+      "doc": "infosys-2026",
+      "question": "Who is the Chairman of Infosys?",
+      "expect": [
+        "Nilekani"
+      ],
+      "expect_pages": [
+        11,
+        17,
+        42,
+        44,
+        54,
+        92
+      ],
+      "answer": {
+        "question": "Who is the Chairman of Infosys?",
+        "answer": "The Chairman of Infosys is Nandan M. Nilekani.",
+        "confidence": "high",
+        "path": [
+          "Integrated Annual Report 2025-26",
+          "Integrated Reports section",
+          "The Infosys Board of Directors"
+        ],
+        "sources": [
+          {
+            "node_id": "2.4",
+            "title": "The Infosys Board of Directors",
+            "pdf_page": 11,
+            "printed_page": 20,
+            "verified": true
+          }
+        ],
+        "steps": [
+          {
+            "action": "open",
+            "target": "2",
+            "thought": "I will open the Integrated Reports section to find Board profiles, which should list the Chairman of Infosys."
+          },
+          {
+            "action": "read",
+            "target": "2.4",
+            "thought": "The Board of Directors section lists Nandan M. Nilekani as Chairman. Let's read section 2.4 to confirm."
+          },
+          {
+            "action": "answer",
+            "target": "",
+            "thought": "The Chairman of Infosys is Nandan M. Nilekani, as identified in section 2.4."
+          }
+        ],
+        "llm_calls": 3,
+        "pages_read": [
+          11,
+          12,
+          13
+        ]
+      },
+      "answer_ok": true,
+      "page_ok": true,
+      "seconds": 17.4
+    },
+    {
+      "doc": "infosys-2026",
+      "question": "How many active clients did Infosys have in fiscal 2026?",
+      "expect": [
+        "1,965"
+      ],
+      "expect_pages": [
+        10,
+        25,
+        88
+      ],
+      "answer": {
+        "question": "How many active clients did Infosys have in fiscal 2026?",
+        "answer": "Infosys had 1,965 active clients in fiscal 2026.",
+        "confidence": "high",
+        "path": [
+          "Integrated Annual Report 2025-26",
+          "Integrated Reports section",
+          "About Infosys"
+        ],
+        "sources": [
+          {
+            "node_id": "2.2",
+            "title": "About Infosys",
+            "pdf_page": 10,
+            "printed_page": 18,
+            "verified": true
+          }
+        ],
+        "steps": [
+          {
+            "action": "search",
+            "target": "active clients fiscal 2026",
+            "thought": "Let's search for 'active clients' or 'clients' in the document to find the number of active clients in fiscal 2026."
+          },
+          {
+            "action": "read",
+            "target": "2.2",
+            "thought": "Read PDF p.10 to verify the active clients number in fiscal 2026."
+          },
+          {
+            "action": "answer",
+            "target": "",
+            "thought": "The number of active clients for Infosys in fiscal 2026 is clearly stated as 1,965 in the corporate overview on PDF p.10."
+          }
+        ],
+        "llm_calls": 3,
+        "pages_read": [
+          10,
+          31,
+          75,
+          78,
+          85,
+          132,
+          160,
+          191
+        ]
+      },
+      "answer_ok": true,
+      "page_ok": true,
+      "seconds": 7.8
+    },
+    {
+      "doc": "wipro-2026",
+      "question": "What dividend did Wipro pay per share for the financial year 2025-26?",
+      "expect": [
+        "11"
+      ],
+      "expect_pages": [
+        17,
+        100,
+        154,
+        337
+      ],
+      "answer": {
+        "question": "What dividend did Wipro pay per share for the financial year 2025-26?",
+        "answer": "For the financial year 2025-26, Wipro declared an interim dividend of H 5 per equity share on July 17, 2025, and another interim dividend of H 6 per equity share on January 16, 2026 (each of face value of H 2). The aggregate interim dividend of H 11 per equity share was recommended by the Board as the final dividend for the financial year ended March 31, 2026.",
+        "confidence": "high",
+        "path": [
+          "Wipro 2026",
+          "Statutory Reports and Financial Statements",
+          "Corporate Governance Report",
+          "Dividend for FY 2025-26"
+        ],
+        "sources": [
+          {
+            "node_id": "7.2.59",
+            "title": "Dividend for FY 2025-26",
+            "pdf_page": 154,
+            "printed_page": 180,
+            "verified": true
+          }
+        ],
+        "steps": [
+          {
+            "action": "search",
+            "target": "dividend per share",
+            "thought": "Let's search for 'dividend' to find mentions of dividends paid per share for the financial year 2025-26."
+          },
+          {
+            "action": "read",
+            "target": "7.2.59",
+            "thought": "Read the section discussing the dividend for FY 2025-26 on PDF page 154."
+          },
+          {
+            "action": "answer",
+            "target": "",
+            "thought": "I have read the section 'Dividend for FY 2025-26' which details the interim dividends declared during the financial year 2025-26 (an interim dividend of H 5 per equity share in July 2025 and an interim dividend of H 6 per equity share in January 2026, totaling H 11 per equity share, which the Board "
+          }
+        ],
+        "llm_calls": 3,
+        "pages_read": [
+          44,
+          100,
+          154,
+          213,
+          242,
+          337,
+          358,
+          458
+        ]
+      },
+      "answer_ok": true,
+      "page_ok": true,
+      "seconds": 14.7
+    },
+    {
+      "doc": "wipro-2026",
+      "question": "What was Wipro's paid-up equity share capital as on March 31, 2026?",
+      "expect": [
+        "20,977"
+      ],
+      "expect_pages": [
+        25,
+        96,
+        97,
+        176,
+        180
+      ],
+      "answer": {
+        "question": "What was Wipro's paid-up equity share capital as on March 31, 2026?",
+        "answer": "As on March 31, 2026, Wipro's paid-up equity share capital stood at ₹20,977 million (specifically ₹20,976,824,916) consisting of 10,488,412,458 equity shares of ₹2 each.",
+        "confidence": "high",
+        "path": [
+          "Wipro 2026",
+          "Statutory Reports and Financial Statements",
+          "Board’s Report",
+          "Share Capital"
+        ],
+        "sources": [
+          {
+            "node_id": "7.1.4",
+            "title": "Share Capital",
+            "pdf_page": 97,
+            "printed_page": 123,
+            "verified": true
+          }
+        ],
+        "steps": [
+          {
+            "action": "open",
+            "target": "7",
+            "thought": "We need to find Wipro's paid-up equity share capital as on March 31, 2026. This financial detail is likely in the financial statements under Statutory Reports and Financial Statements."
+          },
+          {
+            "action": "search",
+            "target": "paid-up equity share capital March 31 2026",
+            "thought": "Search for paid-up equity share capital as of March 31, 2026 across the document to find the exact figure."
+          },
+          {
+            "action": "read",
+            "target": "7.1.4",
+            "thought": "Read the exact page confirming the paid-up equity share capital as on March 31, 2026."
+          },
+          {
+            "action": "answer",
+            "target": "",
+            "thought": "Read the exact paid-up equity share capital as on March 31, 2026, from the Board's Report section 7.1.4."
+          }
+        ],
+        "llm_calls": 4,
+        "pages_read": [
+          44,
+          97,
+          213,
+          242,
+          358,
+          359,
+          458,
+          489
+        ]
+      },
+      "answer_ok": true,
+      "page_ok": true,
+      "seconds": 11.8
+    },
+    {
+      "doc": "wipro-2026",
+      "question": "How many subsidiaries did Wipro have as of March 31, 2026?",
+      "expect": [
+        "148"
+      ],
+      "expect_pages": [
+        97,
+        171
+      ],
+      "answer": {
+        "question": "How many subsidiaries did Wipro have as of March 31, 2026?",
+        "answer": "As of March 31, 2026, Wipro had 135 subsidiaries listed under Part A: Subsidiaries [as per Section 2(87) of the Companies Act, 2013] in the consolidated financial statements.",
+        "confidence": "high",
+        "path": [
+          "Wipro 2026",
+          "Statutory Reports and Financial Statements",
+          "Consolidated Financials under Ind AS",
+          "Part A: Subsidiaries [as per Section 2(87) of the Companies Act, 2013]"
+        ],
+        "sources": [
+          {
+            "node_id": "7.4.97",
+            "title": "Part A: Subsidiaries [as per Section 2(87) of the Companies Act, 2013]",
+            "pdf_page": 387,
+            "printed_page": 413,
+            "verified": true
+          }
+        ],
+        "steps": [
+          {
+            "action": "search",
+            "target": "subsidiaries as of March 31 2026",
+            "thought": "We need to find the number of subsidiaries Wipro had as of March 31, 2026. Let's look into Statutory Reports and Financial Statements or Corporate Overview, or search for 'subsidiaries' across the document."
+          },
+          {
+            "action": "read",
+            "target": "7.3.89 from p.245",
+            "thought": "Read page 245 where the list of subsidiaries as of March 31, 2026 starts, to count or find the total number of subsidiaries."
+          },
+          {
+            "action": "read",
+            "target": "7.3.89 from p.249",
+            "thought": "Continuing to read the list of subsidiaries from page 249."
+          },
+          {
+            "action": "read",
+            "target": "7.3.89 from p.252",
+            "thought": "Continue reading the list of subsidiaries to cover all pages up to 255."
+          },
+          {
+            "action": "search",
+            "target": "subsidiaries as of March 31, 2026 total number",
+            "thought": "Let's check if there is an explicit count or if we can search the report for the total number of subsidiaries as of March 31, 2026."
+          },
+          {
+            "action": "read",
+            "target": "7.4.97",
+            "thought": "I will read section 7.4.97, which contains Part A: Subsidiaries [as per Section 2(87) of the Companies Act, 2013] in the consolidated financial statements, to see if a total count of subsidiaries as of March 31, 2026 is provided."
+          },
+          {
+            "action": "read",
+            "target": "7.4.97 from p.384",
+            "thought": "Read the rest of the list of subsidiaries in the consolidated financial statements to find the total number of subsidiaries as of March 31, 2026."
+          },
+          {
+            "action": "read",
+            "target": "7.4.97 from p.385",
+            "thought": "Read further in section 7.4.97 to find the full list and total number of subsidiaries as of March 31, 2026."
+          },
+          {
+            "action": "read",
+            "target": "7.4.97 from p.386",
+            "thought": ""
+          },
+          {
+            "action": "answer",
+            "target": "",
+            "thought": "Read through the subsidiary lists in the consolidated financial statements (note 7.4.97, Part A: Subsidiaries), which lists subsidiaries up to number 135."
+          }
+        ],
+        "llm_calls": 10,
+        "pages_read": [
+          97,
+          101,
+          209,
+          214,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252,
+          253,
+          254,
+          338,
+          355,
+          356,
+          358,
+          383,
+          384,
+          385,
+          386,
+          387,
+          388,
+          457,
+          458,
+          466,
+          471
+        ]
+      },
+      "answer_ok": false,
+      "page_ok": false,
+      "seconds": 24.9
+    },
+    {
+      "doc": "wipro-2026",
+      "question": "What are Wipro's key climate risks?",
+      "expect": [],
+      "expect_pages": [
+        91,
+        92,
+        93,
+        94
+      ],
+      "answer": {
+        "question": "What are Wipro's key climate risks?",
+        "answer": "Wipro's key climate-related risks are categorized into physical risks (acute and chronic) and transition risks:\n\n1. Physical Risks:\n   - Acute Risks: Increasing frequency and intensity of extreme weather events such as urban floods, cyclones, heatwaves, and wildfires, which can lead to business interruptions, service delivery delays, and infrastructural damage. (Global, India, and Asia-Pacific sites face elevated acute exposure to floods and wind/cyclones).\n   - Chronic Risks:\n     - Extreme Heat: Operating costs could increase due to augmented cooling needs and higher energy consumption to keep equipment running efficiently. (Extreme heat is a predominant chronic risk, with higher exposure in the Americas and southern states of India).\n     - Water Stress: Can lower the efficiency of processes, impact operations, and increase water procurement costs. (Water stress is predominant for international and domestic sites, with higher exposure in southern India).\n\n2. Transition Risks:\n   - Policy and Legal Risks: Emerging from the transition towards a low-carbon economy and a more sustainable business under various NGFS climate scenarios (Orderly, Disorderly, and Hot House World).\n   - Technology Risks: Risks related to technology progress, policy ambition, timing, and coordination in a low-carbon economy.",
+        "confidence": "high",
+        "path": [
+          "Wipro 2026",
+          "Our Approach to Managing Risk",
+          "Climate and ESG Risks",
+          "Strategy and Risk Framework"
+        ],
+        "sources": [
+          {
+            "node_id": "6.2.2",
+            "title": "Strategy and Risk Framework",
+            "pdf_page": 93,
+            "printed_page": 119,
+            "verified": true
+          },
+          {
+            "node_id": "6.2.2",
+            "title": "Strategy and Risk Framework",
+            "pdf_page": 94,
+            "printed_page": 120,
+            "verified": true
+          }
+        ],
+        "steps": [
+          {
+            "action": "open",
+            "target": "6",
+            "thought": "I will examine the section on managing risk, specifically looking for climate risks."
+          },
+          {
+            "action": "open",
+            "target": "6.2",
+            "thought": "Climate and ESG risks are covered in section 6.2. Let's open it to see the parts."
+          },
+          {
+            "action": "read",
+            "target": "6.2.2",
+            "thought": "Read section 6.2.2 Strategy and Risk Framework to see Wipro's key climate risks."
+          },
+          {
+            "action": "read",
+            "target": "6.2.2 from p.93",
+            "thought": "Read the rest of section 6.2.2 to get the complete picture of Wipro's climate risks, including transition risks."
+          },
+          {
+            "action": "answer",
+            "target": "",
+            "thought": "I have read sections 6.2.2 covering physical and transition climate-related risks, including acute risks (extreme weather events like urban floods, cyclones, and wildfires), chronic risks (extreme heat and water stress), and transition risks (policy, legal, and technology risks). I can now provide a"
+          }
+        ],
+        "llm_calls": 5,
+        "pages_read": [
+          92,
+          93,
+          94
+        ]
+      },
+      "answer_ok": null,
+      "page_ok": true,
+      "seconds": 26.0
+    }
+  ]
+}

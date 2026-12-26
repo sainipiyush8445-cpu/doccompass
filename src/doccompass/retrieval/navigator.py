@@ -13,6 +13,7 @@ Citations are checked: an answer may only cite pages the LLM actually read.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -28,23 +29,32 @@ The document is indexed as a tree of sections. Each step, reply with ONE JSON ac
 
   {"thought": "<short reasoning>", "action": "open",   "node": "<id>"}     show a section's parts and their summaries
   {"thought": "<short reasoning>", "action": "read",   "node": "<id>"}     read a section's text (with page labels)
+  {"thought": "<short reasoning>", "action": "read",   "node": "<id>", "from_page": <int>}   continue a truncated read
   {"thought": "<short reasoning>", "action": "search", "query": "<words>"} exact keyword search over all pages
   {"thought": "<short reasoning>", "action": "answer", "answer": "<answer>",
    "sources": [{"node": "<id>", "pdf_page": <int>}], "confidence": "high|medium|low"}
 
 How to navigate:
-- Use the summaries to choose the most promising section; open it to go deeper.
-- Read the most specific section that should contain the answer. Large sections are truncated: open them instead.
-- Use search for exact names, numbers or terms, or when browsing doesn't find the answer.
+- Start by browsing: the summaries were written to tell you where things are. Open the most promising
+  section and go deeper; summaries often name the exact fact (e.g. "148 subsidiaries").
+- Read the most specific section that should contain the answer. If a read is truncated, continue it
+  with "from_page" as the truncation note says; never repeat the same read.
+- Use search for exact names, numbers or terms, or when browsing doesn't find the answer. Use a few
+  distinctive words (e.g. "subsidiaries associate joint venture"), not a whole sentence.
 - If a section doesn't have the answer, go back and try another branch.
+- Node ids are written like 7.1.4 (no brackets).
 
 How to answer:
+- Always read (or search) the page before answering: summaries alone are not evidence.
 - Answer only from text you have read. Quote numbers exactly, with their units and the year they refer to.
+- Prefer a sentence that states a figure ("had 148 subsidiaries") over counting items in a list yourself;
+  lists are often split across several tables and pages.
 - Cite the pdf_page values shown in the page labels of the text you read.
 - In this PDF's text, the rupee sign (₹) may appear as a stray letter or symbol (such as H, l, c or `) before a number.
 - If the document does not contain the answer, say so plainly with confidence "low" and an empty sources list.
+- For broad questions (e.g. "key risks"), answer with a concise list of the main points you read.
 
-Reply with the JSON object only."""
+Reply with the JSON object only, and always include the "action" field."""
 
 STEP_PROMPT = """Question: {question}
 
@@ -105,6 +115,7 @@ def ask(
     pages_read: set[int] = set()
     start = f"Table of contents (root):\n{doc.outline('0')}"
     calls = 0
+    seen_actions: set[tuple] = set()
 
     for step_no in range(1, max_steps + 1):
         final = " This is the last step: you must answer now." if step_no == max_steps else ""
@@ -125,7 +136,7 @@ def ask(
         if not isinstance(action, dict):
             action = {}
 
-        kind = str(action.get("action", "")).lower().strip()
+        kind = _action_kind(action)
         thought = str(action.get("thought", ""))[:300]
 
         if kind == "answer" or (final and kind not in ("answer",)):
@@ -138,7 +149,15 @@ def ask(
             history.append((step, ""))
             return _finish(doc, question, action, history, pages_read, calls)
 
-        step, observation = _run_tool(doc, kind, action, thought, pages_read)
+        signature = (kind, _node_id(action.get("node")), str(action.get("from_page", "")),
+                     str(action.get("query", "")).lower().strip())
+        if signature in seen_actions and kind in ("open", "read", "search"):
+            step = Step(kind, signature[1] or signature[3], thought, "repeated")
+            observation = ("You already did exactly this; the result would be the same. "
+                           "Continue a truncated read with from_page, try another section or search, or answer now.")
+        else:
+            seen_actions.add(signature)
+            step, observation = _run_tool(doc, kind, action, thought, pages_read)
         if on_step:
             on_step(step)
         history.append((step, observation))
@@ -147,17 +166,44 @@ def ask(
                    history, pages_read, calls)
 
 
+def _action_kind(action: dict) -> str:
+    """The action name, tolerating models that forget or misspell the field."""
+    kind = str(action.get("action", "")).lower().strip().strip('"')
+    aliases = {"open_node": "open", "expand": "open", "read_node": "read", "read_section": "read",
+               "keyword_search": "search", "final_answer": "answer", "respond": "answer"}
+    kind = aliases.get(kind, kind)
+    if kind not in ("open", "read", "search", "answer"):
+        if "answer" in action:  # wrote an answer but forgot "action"
+            return "answer"
+        if "query" in action:
+            return "search"
+    return kind
+
+
+def _node_id(raw) -> str:
+    """Accept '7.1.4', '[7.1.4]', 'node 7.1.4', 7.1 (a number) ..."""
+    text = str(raw or "").strip()
+    m = re.search(r"\d+(?:\.\d+)*", text)
+    return m.group(0) if m else text
+
+
 def _run_tool(doc: Document, kind: str, action: dict, thought: str, pages_read: set[int]):
-    node_id = str(action.get("node", "")).strip()
+    node_id = _node_id(action.get("node"))
     try:
         if kind == "open":
             obs = doc.outline(node_id)
             return Step("open", node_id, thought, f"{doc.node(node_id).title}"), obs
         if kind == "read":
-            text, pages = doc.read(node_id)
+            from_page = action.get("from_page")
+            try:
+                from_page = int(from_page) if from_page not in (None, "") else None
+            except (TypeError, ValueError):
+                from_page = None
+            text, pages = doc.read(node_id, from_page=from_page)
             pages_read.update(pages)
             label = f"{doc.node(node_id).title} (PDF p.{pages[0]}-{pages[-1]})" if pages else doc.node(node_id).title
-            return Step("read", node_id, thought, label), text
+            target = f"{node_id} from p.{from_page}" if from_page else node_id
+            return Step("read", target, thought, label), text
         if kind == "search":
             query = str(action.get("query", "")).strip()
             hits = doc.search(query) if query else []
@@ -188,7 +234,7 @@ def _finish(doc, question, action, history, pages_read, calls) -> Answer:
     for raw in action.get("sources") or []:
         if not isinstance(raw, dict):
             continue
-        node_id = str(raw.get("node", "")).strip()
+        node_id = _node_id(raw.get("node"))
         try:
             page = int(raw.get("pdf_page"))
         except (TypeError, ValueError):
