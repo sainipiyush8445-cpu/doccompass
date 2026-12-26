@@ -16,7 +16,7 @@ Answer:  ...
 Sources: Section 3.2 "Currency Risk", pages 92–94
 ```
 
-> 🚧 **Status:** Phase 2 — question answering done. See the roadmap below.
+> 🚧 **Status:** Phase 3 — MCP server done. See the roadmap below.
 
 ---
 
@@ -42,7 +42,7 @@ PDF ──► Tree Indexer ──► tree.json ──► MCP Server ──► LL
 - [x] **Phase 0 — Setup:** repo, environment, LLM connection test, PDF inspection
 - [x] **Phase 1 — Tree indexer:** PDF → hierarchical tree JSON with node summaries
 - [x] **Phase 2 — Retrieval engine:** LLM navigates the tree, answers with path + citations
-- [ ] **Phase 3 — MCP server:** expose navigation tools to any MCP client
+- [x] **Phase 3 — MCP server:** expose navigation tools to any MCP client
 - [ ] **Phase 4 — Benchmark:** compare against a vector-RAG baseline (accuracy, citations, cost, latency)
 - [ ] **Phase 5 — Demo & polish:** tree-path web UI, demo GIF, PyPI release
 
@@ -140,6 +140,47 @@ answer citing a page the model never read or saw in a search result is marked
 unverified and downgraded to low confidence. Text of heading-based sections is cut
 precisely at the next heading, even mid-page. Add `--json` for machine-readable output.
 
+## MCP server (Phase 3)
+
+DocCompass runs as an MCP server, so any MCP client (Claude Desktop, Cursor, ...) can
+navigate your documents. The client's own model does the reasoning; the server only
+serves the tree and the pages — the same tools the Phase 2 navigator uses.
+
+| Tool | What it returns |
+|---|---|
+| `list_documents()` | indexed documents with titles, page counts and summaries |
+| `get_outline(doc, node="0")` | a section and its parts, with page ranges and summaries |
+| `read_section(doc, node, from_page=None)` | a section's text with PDF + printed page labels |
+| `search(doc, query, max_hits=8)` | best-matching pages with their section and a snippet |
+
+All tools are marked read-only. There is also a `research_question` prompt. Built with the
+official MCP Python SDK 2.x (`MCPServer`), stdio transport.
+
+Check it locally (starts the server as a subprocess, like Claude Desktop does):
+
+```bash
+python scripts/check_mcp.py
+```
+
+### Connect it to Claude Desktop
+
+1. In Claude Desktop: **Settings → Desktop app → Manage** (next to Extensions) → **Local MCP servers → Edit config**.
+2. Open `claude_desktop_config.json` in a text editor and add, inside the outer braces:
+
+```json
+"mcpServers": {
+  "doccompass": {
+    "command": "C:\\Users\\<you>\\Desktop\\doccompass\\.venv\\Scripts\\python.exe",
+    "args": ["-m", "doccompass.server"]
+  }
+}
+```
+
+   (use the full path to your virtual environment's Python; double every backslash on Windows;
+   on macOS/Linux it is `.venv/bin/python`.)
+3. Quit Claude Desktop completely and reopen it. Then ask, for example:
+   *"Using DocCompass, how many subsidiaries did Wipro have as of March 31, 2026?"*
+
 ## Project structure
 
 ```
@@ -154,6 +195,7 @@ doccompass/
 │       ├── strategies.py    # TOC / printed Contents / headings
 │       ├── builder.py       # build_tree(): puts it all together
 │       └── summarize.py     # batched, bottom-up LLM summaries
+│   ├── server.py            # the MCP server (Phase 3)
 │   └── retrieval/
 │       ├── document.py      # tools: outline, read, search (+ page labels)
 │       └── navigator.py     # the agent loop and citation checks
@@ -162,7 +204,9 @@ doccompass/
 │   ├── inspect_pdf.py       # what structure does a PDF have?
 │   ├── build_index.py       # PDF → data/trees/<name>.json
 │   ├── show_tree.py         # print a tree index
-│   └── ask.py               # ask a question, get a cited answer
+│   ├── ask.py               # ask a question, get a cited answer
+│   ├── run_questions.py     # run a question set and score it
+│   └── check_mcp.py         # test the MCP server locally
 ├── tests/                   # pytest tests (synthetic PDFs, fake LLM)
 ├── data/
 │   ├── pdfs/                # your PDFs (not committed)
